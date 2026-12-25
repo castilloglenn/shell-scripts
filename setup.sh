@@ -5,7 +5,10 @@ script_dir=$(dirname "$0")
 
 # Load environment variables from .env file in the same directory
 if [ -f "$script_dir/.env" ]; then
-    export $(grep -v '^#' "$script_dir/.env" | xargs)
+    # Loaded inside the shell: xargs put every value on a command line, where security tools log it.
+    set -a
+    source "$script_dir/.env"
+    set +a
 else
     printf "\033[1;31m[ERROR]\033[0m .env file not found. Please ensure it exists in the script directory.\n"
 fi
