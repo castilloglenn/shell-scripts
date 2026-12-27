@@ -1,6 +1,6 @@
 switch_git_account() {
     if [[ -z "$1" ]]; then
-        echo "Usage: switch_git_account <personal|lrtechs|hipe>"
+        echo "Usage: switch_git_account <personal|lrtechs>"
         return 1
     fi
 
@@ -9,9 +9,8 @@ switch_git_account() {
     case "$account" in
         personal) idx=1 ;;
         lrtechs)  idx=2 ;;
-        hipe)     idx=3 ;;
         *)
-            echo "Unknown account. Please specify 'personal', 'lrtechs', or 'hipe'."
+            echo "Unknown account. Please specify 'personal' or 'lrtechs'."
             return 1
             ;;
     esac
@@ -37,31 +36,8 @@ switch_git_account() {
     git config --global user.name "$name"
     git config --global user.email "$email"
 
-    # Update ~/.netrc for github.com with selected account (uses $name and $token)
-    NETRC="$HOME/.netrc"
-    tmp="$(mktemp 2>/dev/null || mktemp /tmp/netrc.XXXXXX)"
-
-    # Overwrite existing file: remove any existing github.com machine entry and write rest to temp
-    if [ -f "$NETRC" ]; then
-        # Remove any existing github.com machine entry (skip its block) and write rest to temp
-        awk '
-            BEGIN { skip=0 }
-            /^machine[[:space:]]+github\.com([[:space:]]|$)/ { skip=1; next }
-            /^machine[[:space:]]+/ { if (skip) skip=0 }
-            { if (!skip) print }
-        ' "$NETRC" > "$tmp"
-    else
-        : > "$tmp"
-    fi
-
-    # Append the new github.com entry
-    printf "machine github.com\nlogin %s\npassword %s\n" "$name" "$token" >> "$tmp"
-
-    # Move into place and secure permissions
-    mv "$tmp" "$NETRC"
-    chmod 600 "$NETRC"
-
-    printf "protocol=https\nhost=github.com\nusername=%s\npassword=%s\n" "$name" "$token" | git credential-cache store
+    # git signs in through gh, chosen by repo owner (credential.* in ~/.gitconfig), so the token is not
+    # written to ~/.netrc: an entry there comes first and hides the other account's repos.
     echo -e "\e[1;32m \033[0m Switched to: \e[1;33m $name\e[0m"
 }
 
