@@ -75,8 +75,18 @@ clone_with_explicit_token() {
         echo "Error: Invalid URL. Please provide a valid GitHub URL starting with 'https://github.com/'."
         return 1
     fi
-    url_with_token=$(echo "$1" | sed "s/https:\/\//https:\/\/${GITHUB_TOKEN}@/g")
-    git clone "$url_with_token"
+    if [[ -z "$GITHUB_TOKEN" ]]; then
+        echo "Error: GITHUB_TOKEN is not set. Run switch_git_account first."
+        return 1
+    fi
+    # The token goes to git through the environment: in the URL, security tools log it and git saves it in .git/config.
+    # The empty credential.helper stops git from falling back to another saved account.
+    GIT_TERMINAL_PROMPT=0 \
+    GIT_CONFIG_COUNT=2 \
+    GIT_CONFIG_KEY_0="credential.helper" GIT_CONFIG_VALUE_0="" \
+    GIT_CONFIG_KEY_1="http.https://github.com/.extraHeader" \
+    GIT_CONFIG_VALUE_1="Authorization: Basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')" \
+        git clone "$1"
 }
 
 fetch_and_pull_rebase() {

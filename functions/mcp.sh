@@ -64,8 +64,9 @@ list_mcp_claude_accounts_and_projects() {
         cf_acct="OAuth session (curl missing)"
     else
         local cf_desc cf_line
-        cf_desc=$(curl -s --max-time 12 -X POST "https://mcp.cloudflare.com/mcp" \
-            -H "Authorization: Bearer $cf_token" \
+        # The token goes in through standard input (-H @-): on the command line, security tools log it.
+        cf_desc=$(printf 'Authorization: Bearer %s\n' "$cf_token" | curl -s --max-time 12 -X POST "https://mcp.cloudflare.com/mcp" \
+            -H @- \
             -H "Content-Type: application/json" \
             -H "Accept: application/json, text/event-stream" \
             -H "MCP-Protocol-Version: 2024-11-05" \
